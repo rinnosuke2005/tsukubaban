@@ -25,6 +25,8 @@ import {
 
 const DESCRIPTION_MAX_LENGTH = 1200;
 const REWARD_DETAIL_MAX_LENGTH = 100;
+// DB の create_survey と同じ上限
+const AVAILABLE_DATES_MAX_COUNT = 100;
 
 const REWARD_OPTIONS = [
   { value: true, label: "あり" },
@@ -129,6 +131,10 @@ function validateSurvey(survey: Survey): SurveyErrors {
     survey.availableDates.length === 0
   ) {
     errors.availableDates = "対面の場合は実施日を1日以上選んでください";
+  }
+  // 範囲でまとめて選ぶと上限を超えやすいため、DB に送る前に止める
+  if (survey.availableDates.length > AVAILABLE_DATES_MAX_COUNT) {
+    errors.availableDates = `実施日は${AVAILABLE_DATES_MAX_COUNT}日以内で選んでください`;
   }
   if (survey.hasReward === null) {
     errors.hasReward = "謝礼の有無を選択してください";
