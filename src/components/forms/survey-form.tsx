@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { DateMultiPicker } from "@/components/date-multi-picker";
 import { RequirementFields } from "@/components/forms/requirement-fields";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { hasSession, signInWithGoogle } from "@/lib/api/auth";
 import { createSurvey } from "@/lib/api/surveys";
+import { saveSurveyDraft, takeSurveyDraft } from "@/lib/survey-draft";
 import {
   ANSWER_METHOD_LABELS,
   CONTACT_TYPE_LABELS,
@@ -143,6 +145,11 @@ export function SurveyForm() {
   const [errors, setErrors] = useState<SurveyErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // null はログイン状態の確認中。確認前に送信されると、ログイン済みでも OAuth に進んでしまう
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [autoSubmitStatus, setAutoSubmitStatus] = useState<
+    "submitting" | "failed" | null
+  >(null);
   const contactField = CONTACT_FIELD[survey.contactType];
   const isInPerson = survey.answerMethod === "in_person";
 
@@ -164,47 +171,134 @@ export function SurveyForm() {
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isLoggedIn === null) return;
+    setAutoSubmitStatus(null);
+    await submitSurvey(survey, isLoggedIn);
+  }
 
-    const validationErrors = validateSurvey(survey);
+  // 投稿できたかを返す。ログインへ遷移する場合も、まだ投稿していないので false
+  async function submitSurvey(
+    target: Survey,
+    loggedIn: boolean,
+  ): Promise<boolean> {
+    const validationErrors = validateSurvey(target);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      return;
+      return false;
     }
 
     setErrors({});
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const trimmedRequirements = survey.requirements
+    // 投稿者を記録するため、投稿にはログインを必須にする
+    if (!loggedIn) {
+      try {
+        saveSurveyDraft(target);
+        await signInWithGoogle(`${window.location.origin}/new`);
+      } catch (err) {
+        setSubmitError(
+          err instanceof Error ? err.message : "ログインに失敗しました",
+        );
+        setIsSubmitting(false);
+      }
+      // 成功時は Google へ遷移するので、送信中の表示を保ったままにする
+      return false;
+    }
+
+    const trimmedRequirements = target.requirements
       .map((r) => r.trim())
       .filter((r) => r !== "");
 
     try {
       await createSurvey({
-        ...survey,
-        contactValue: survey.contactValue.trim(),
-        description: survey.description.trim(),
-        rewardDetail: survey.rewardDetail.trim(),
+        ...target,
+        contactValue: target.contactValue.trim(),
+        description: target.description.trim(),
+        rewardDetail: target.rewardDetail.trim(),
         requirements: trimmedRequirements,
-        preferredRequirements: survey.preferredRequirements
+        preferredRequirements: target.preferredRequirements
           .map((r) => r.trim())
           .filter((r) => r !== ""),
       });
       setSurvey(initialSurvey);
       router.push("/");
+      return true;
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "アンケートの投稿に失敗しました",
       );
+      return false;
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  // ログイン前に送信を押した時点で投稿の意思は示されているため、戻ってきたら確認を挟まず投稿する
+  const submitRestoredDraft = useEffectEvent(async (draft: Survey) => {
+    setAutoSubmitStatus("submitting");
+    const succeeded = await submitSurvey(draft, true);
+    if (!succeeded) setAutoSubmitStatus("failed");
+  });
+
+  // ログイン状態を取得し、ログインから戻った場合は退避した入力を復元する
+  useEffect(() => {
+    let ignore = false;
+
+    hasSession()
+      .then((loggedIn) => {
+        if (ignore) return;
+        setIsLoggedIn(loggedIn);
+        const draft = takeSurveyDraft();
+        if (!draft) return;
+        setSurvey(draft);
+        // ログイン画面でキャンセルした場合は未ログインのため、復元だけにとどめる
+        if (loggedIn) void submitRestoredDraft(draft);
+      })
+      .catch((err: unknown) => {
+        if (ignore) return;
+        setSubmitError(
+          err instanceof Error
+            ? err.message
+            : "ログイン状態の確認に失敗しました",
+        );
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Google ログイン画面からブラウザバックすると、bfcache によって遷移直前の「送信中」のまま
+  // ページが復元される。復元時は入力が画面に残っているため、送信中を解除して下書きは破棄する
+  useEffect(() => {
+    function handlePageShow(e: PageTransitionEvent) {
+      if (!e.persisted) return;
+      setIsSubmitting(false);
+      takeSurveyDraft();
+    }
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, []);
+
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
       <form onSubmit={handleSubmit} noValidate>
         <FieldGroup>
+          {/* ログインから戻った直後はページ先頭が表示されるため、状況をフォームの上に出す */}
+          {autoSubmitStatus && (
+            <p
+              role="status"
+              className="rounded-md bg-purple-50 px-3 py-2 text-sm text-purple-700"
+            >
+              {autoSubmitStatus === "submitting"
+                ? "ログインしました。投稿しています..."
+                : "ログインしましたが、投稿できませんでした。内容を確認して送信し直してください"}
+            </p>
+          )}
           <Field data-invalid={!!errors.title}>
             <FieldLabel htmlFor="survey-title">
               アンケートのタイトル<span className="text-destructive">*</span>
@@ -429,11 +523,16 @@ export function SurveyForm() {
           <Field>
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoggedIn === null}
               className="w-full bg-purple-500 px-5 text-base text-white hover:bg-purple-600"
             >
               {isSubmitting ? "送信中..." : "送信"}
             </Button>
+            {isLoggedIn === false && (
+              <p className="text-muted-foreground text-center text-xs">
+                送信するには Google アカウントでのログインが必要です
+              </p>
+            )}
           </Field>
         </FieldGroup>
       </form>
