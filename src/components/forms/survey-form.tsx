@@ -123,13 +123,6 @@ function validateSurvey(survey: Survey): SurveyErrors {
   if (survey.answerMethod === null) {
     errors.answerMethod = "回答方法を選択してください";
   }
-  // 対面は日程が分からないと参加の判断ができないため、実施日を必須にする
-  if (
-    survey.answerMethod === "in_person" &&
-    survey.availableDates.length === 0
-  ) {
-    errors.availableDates = "対面の場合は実施日を1日以上選んでください";
-  }
   if (survey.hasReward === null) {
     errors.hasReward = "謝礼の有無を選択してください";
   }
@@ -144,7 +137,6 @@ export function SurveyForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const contactField = CONTACT_FIELD[survey.contactType];
-  const isInPerson = survey.answerMethod === "in_person";
 
   function changeContactType(contactType: ContactType) {
     if (contactType === survey.contactType) return;
@@ -288,14 +280,9 @@ export function SurveyForm() {
           </Field>
 
           <Field data-invalid={!!errors.availableDates}>
-            <FieldLabel id="survey-available-dates-label">
-              実施日
-              {isInPerson && <span className="text-destructive">*</span>}
-            </FieldLabel>
+            <FieldLabel id="survey-available-dates-label">実施日</FieldLabel>
             <FieldDescription>
-              {isInPerson
-                ? "参加できる日をタップして選んでください。対面の場合は1日以上選んでください"
-                : "参加できる日をタップして選んでください。いつでも回答できる場合は空のままで構いません"}
+              参加できる日をタップして選んでください。日程が決まっていない場合や、いつでも回答できる場合は空のままで構いません
             </FieldDescription>
             <DateMultiPicker
               labelledBy="survey-available-dates-label"
