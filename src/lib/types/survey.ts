@@ -21,6 +21,20 @@ export type Survey = {
   createdAt?: string;
 };
 
+// 一覧の取得では、連絡先など詳細ページでしか使わない項目を返さない
+export type SurveySummary = Pick<
+  Survey,
+  | "id"
+  | "title"
+  | "recruiterName"
+  | "affiliation"
+  | "requirements"
+  | "hasReward"
+  | "rewardDetail"
+  | "answerMethod"
+  | "availableDates"
+>;
+
 export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
   url: "URL",
   email: "メール",
