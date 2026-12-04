@@ -21,10 +21,10 @@ export type Survey = {
   createdAt?: string;
 };
 
-// 一覧の取得では、連絡先など詳細ページでしか使わない項目を返さない
+// 一覧の取得では、連絡先など詳細ページでしか使わない項目を返さない。
+// 取得した募集には必ず id があるため、リンクやブックマークで使えるよう必須にする
 export type SurveySummary = Pick<
   Survey,
-  | "id"
   | "title"
   | "recruiterName"
   | "affiliation"
@@ -33,7 +33,7 @@ export type SurveySummary = Pick<
   | "rewardDetail"
   | "answerMethod"
   | "availableDates"
->;
+> & { id: string };
 
 export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
   url: "URL",
