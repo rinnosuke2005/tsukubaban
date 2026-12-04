@@ -406,7 +406,7 @@ export function SurveyForm() {
           <RequirementFields
             id="survey-requirements"
             label="必須条件"
-            description="参加に必要な条件です。一覧には先頭3件を表示し、残りはポップアップで確認できます。条件がなければ空欄にしてください。"
+            description="参加に必要な条件です。一覧には先頭3件を表示し、残りはポップアップで確認できます。左のハンドルをドラッグすると並び替えできます。条件がなければ空欄にしてください。"
             placeholder="例）大学生であること"
             values={survey.requirements}
             onChange={(requirements) => setSurvey({ ...survey, requirements })}
