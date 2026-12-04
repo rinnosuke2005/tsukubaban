@@ -483,6 +483,7 @@ export function SurveyForm() {
             </FieldLabel>
             <Textarea
               id="survey-description"
+              className="field-sizing-content"
               maxLength={DESCRIPTION_MAX_LENGTH}
               placeholder={
                 "例）卒業論文の調査として、学習習慣と睡眠時間の関係を調べています。"
