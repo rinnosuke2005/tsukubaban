@@ -2,9 +2,22 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { formatDates, toDateString, today } from "@/lib/date";
+import {
+  datesBetween,
+  formatDates,
+  formatMonthDay,
+  toDateString,
+  today,
+} from "@/lib/date";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+
+type SelectMode = "single" | "range";
+
+const SELECT_MODES: { value: SelectMode; label: string }[] = [
+  { value: "single", label: "1日ずつ" },
+  { value: "range", label: "範囲で選ぶ" },
+];
 
 type DateMultiPickerProps = {
   value: string[];
@@ -12,7 +25,8 @@ type DateMultiPickerProps = {
   labelledBy?: string;
 };
 
-// 1日ずつタップして複数の日付を選ぶカレンダー。今日より前の日は選べない。
+// 複数の日付を選ぶカレンダー。今日より前の日は選べない。
+// 「1日ずつ」は押した日を選ぶ・外す。「範囲で選ぶ」は開始日と終了日を押すと間の日をまとめて選ぶ・外す。
 // 投稿フォームの実施日と、一覧の「参加したい日」の絞り込みで使う
 export function DateMultiPicker({
   value,
@@ -23,6 +37,12 @@ export function DateMultiPicker({
   const [month, setMonth] = useState(
     () => new Date(now.getFullYear(), now.getMonth(), 1),
   );
+  const [mode, setMode] = useState<SelectMode>("single");
+  // 範囲で選ぶときに、1回目に押した日と、その日を選んだのか外したのかを覚えておく
+  const [rangeStart, setRangeStart] = useState<{
+    date: string;
+    isAdding: boolean;
+  } | null>(null);
   const todayString = today();
   const selected = new Set(value);
 
@@ -43,12 +63,76 @@ export function DateMultiPicker({
     onChange([...next].sort());
   }
 
+  // 開始日を選んだときはまとめて選び、外したときはまとめて外す。今日より前の日は含めない
+  function applyRange(start: string, end: string, isAdding: boolean) {
+    const range = datesBetween(start, end).filter(
+      (date) => date >= todayString,
+    );
+    const next = new Set(selected);
+    for (const date of range) {
+      if (isAdding) {
+        next.add(date);
+      } else {
+        next.delete(date);
+      }
+    }
+    onChange([...next].sort());
+  }
+
+  function handleDateClick(date: string) {
+    if (mode === "single") {
+      toggle(date);
+      return;
+    }
+    // 1回目の時点で選択に反映し、終了日を押さずに投稿しても開始日が残るようにする
+    if (rangeStart === null) {
+      setRangeStart({ date, isAdding: !selected.has(date) });
+      toggle(date);
+      return;
+    }
+    applyRange(rangeStart.date, date, rangeStart.isAdding);
+    setRangeStart(null);
+  }
+
+  function clear() {
+    onChange([]);
+    setRangeStart(null);
+  }
+
+  function changeMode(nextMode: SelectMode) {
+    setMode(nextMode);
+    setRangeStart(null);
+  }
+
   function moveMonth(offset: number) {
     setMonth(new Date(year, monthIndex + offset, 1));
   }
 
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex rounded-md border border-gray-300 p-0.5 text-xs">
+          {SELECT_MODES.map(({ value: modeValue, label }) => (
+            <button
+              key={modeValue}
+              type="button"
+              onClick={() => changeMode(modeValue)}
+              aria-pressed={mode === modeValue}
+              className="rounded px-2.5 py-1 aria-pressed:bg-purple-100 aria-pressed:font-bold aria-pressed:text-purple-700"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {mode === "range" && (
+          <p className="text-muted-foreground text-xs" aria-live="polite">
+            {rangeStart === null
+              ? "開始日を押してください"
+              : `${formatMonthDay(rangeStart.date)}から、${rangeStart.isAdding ? "" : "外す範囲の"}終了日を押してください`}
+          </p>
+        )}
+      </div>
+
       <div
         role="group"
         aria-labelledby={labelledBy}
@@ -94,11 +178,12 @@ export function DateMultiPicker({
               <button
                 key={date}
                 type="button"
-                onClick={() => toggle(date)}
+                onClick={() => handleDateClick(date)}
                 disabled={isPast && !isSelected}
                 aria-pressed={isSelected}
                 aria-label={`${monthIndex + 1}月${i + 1}日`}
-                className="aspect-square rounded-md hover:bg-purple-50 disabled:text-gray-300 disabled:hover:bg-transparent aria-pressed:bg-purple-500 aria-pressed:font-bold aria-pressed:text-white"
+                data-range-start={date === rangeStart?.date || undefined}
+                className="aspect-square rounded-md hover:bg-purple-50 disabled:text-gray-300 disabled:hover:bg-transparent aria-pressed:bg-purple-500 aria-pressed:font-bold aria-pressed:text-white data-range-start:ring-2 data-range-start:ring-purple-500 data-range-start:ring-offset-1"
               >
                 {i + 1}
               </button>
@@ -114,7 +199,7 @@ export function DateMultiPicker({
           </p>
           <button
             type="button"
-            onClick={() => onChange([])}
+            onClick={clear}
             className="text-muted-foreground shrink-0 hover:underline"
           >
             クリア
