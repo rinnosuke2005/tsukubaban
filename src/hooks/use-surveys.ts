@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchSurveys } from "@/lib/api/surveys";
-import type { Survey } from "@/lib/types/survey";
+import type { SurveySummary } from "@/lib/types/survey";
 
 type UseSurveysResult = {
-  surveys: Survey[];
+  surveys: SurveySummary[];
   isLoading: boolean;
   error: string | null;
   refetch: () => void;
@@ -16,7 +16,7 @@ function toErrorMessage(err: unknown): string {
 }
 
 export function useSurveys(): UseSurveysResult {
-  const [surveys, setSurveys] = useState<Survey[]>([]);
+  const [surveys, setSurveys] = useState<SurveySummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refetchToken, setRefetchToken] = useState(0);
