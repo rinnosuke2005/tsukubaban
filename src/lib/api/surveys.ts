@@ -1,50 +1,64 @@
 import { supabase } from "@/lib/supabase/client";
-import type { AnswerMethod, ContactType, Survey } from "@/lib/types/survey";
+import type {
+  AnswerMethod,
+  ContactType,
+  Survey,
+  SurveySummary,
+} from "@/lib/types/survey";
 
-type SurveyRow = {
+type SurveySummaryRow = {
   id: string;
   title: string;
   recruiter_name: string;
   affiliation: string;
-  contact_type: ContactType;
-  contact_value: string;
-  description: string;
   requirements: string[];
-  preferred_requirements: string[];
   has_reward: boolean | null;
   reward_detail: string | null;
   answer_method: AnswerMethod | null;
   available_dates: string[];
+};
+
+type SurveyRow = SurveySummaryRow & {
+  contact_type: ContactType;
+  contact_value: string;
+  description: string;
+  preferred_requirements: string[];
   created_at: string;
 };
 
-function toSurvey(row: SurveyRow): Survey {
+function toSurveySummary(row: SurveySummaryRow): SurveySummary {
   return {
     id: row.id,
     title: row.title,
     recruiterName: row.recruiter_name,
     affiliation: row.affiliation,
-    contactType: row.contact_type,
-    contactValue: row.contact_value,
-    description: row.description ?? "",
     requirements: row.requirements ?? [],
-    preferredRequirements: row.preferred_requirements ?? [],
     hasReward: row.has_reward,
     rewardDetail: row.reward_detail ?? "",
     answerMethod: row.answer_method,
     availableDates: row.available_dates ?? [],
+  };
+}
+
+function toSurvey(row: SurveyRow): Survey {
+  return {
+    ...toSurveySummary(row),
+    contactType: row.contact_type,
+    contactValue: row.contact_value,
+    description: row.description ?? "",
+    preferredRequirements: row.preferred_requirements ?? [],
     createdAt: row.created_at,
   };
 }
 
-export async function fetchSurveys(): Promise<Survey[]> {
+export async function fetchSurveys(): Promise<SurveySummary[]> {
   const { data, error } = await supabase.rpc("get_surveys");
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return ((data ?? []) as SurveyRow[]).map(toSurvey);
+  return ((data ?? []) as SurveySummaryRow[]).map(toSurveySummary);
 }
 
 export async function fetchSurvey(id: string): Promise<Survey | null> {
