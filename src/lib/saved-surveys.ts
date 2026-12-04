@@ -100,6 +100,23 @@ export function toggleSavedSurvey(id: string): void {
   }
 }
 
+// 削除された募集の ID を残すとヘッダーの件数と保存一覧の表示がずれるため、
+// 取得に成功した募集一覧に含まれない ID を消す。取得に失敗したときは呼ばないこと。
+// 取得後に別のタブで保存された募集は取得結果に含まれないことがあるため、
+// fetchedAt より後に保存したものは消さない
+export function pruneSavedSurveys(
+  existingIds: Iterable<string>,
+  fetchedAt: number,
+): void {
+  const existing = new Set(existingIds);
+  const savedSurveys = readSavedSurveys();
+  const kept = savedSurveys.filter(
+    (saved) => existing.has(saved.id) || saved.savedAt > fetchedAt,
+  );
+  if (kept.length === savedSurveys.length) return;
+  writeSavedSurveys(kept);
+}
+
 // storage イベントは書き換えたタブ自身では発火しないため、同じタブの変更は notify で伝え、
 // 他のタブの変更は storage イベントで受け取る
 function handleStorage(event: StorageEvent): void {

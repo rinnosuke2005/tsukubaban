@@ -10,6 +10,13 @@ export function today(): string {
   return toDateString(new Date());
 }
 
+export function isRecruitmentEnded(
+  dates: string[],
+  currentDate: string = today(),
+): boolean {
+  return dates.length > 0 && dates.every((date) => date < currentDate);
+}
+
 function nextDay(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
   return toDateString(new Date(year, month - 1, day + 1));
@@ -59,4 +66,10 @@ export function formatDates(dates: string[]): string {
   }
 
   return ranges.join(", ");
+}
+
+// 投稿日時など timestamptz の値は、閲覧者のローカル時刻の年月日で表示する
+export function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
 }

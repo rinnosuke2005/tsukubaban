@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { BackLink } from "@/components/back-link";
 import { Header } from "@/components/header";
 import { SurveyCard } from "@/components/survey-card";
 import { useSavedSurveys } from "@/hooks/use-saved-surveys";
 import { useSurveys } from "@/hooks/use-surveys";
+import { pruneSavedSurveys } from "@/lib/saved-surveys";
 import type { SurveySummary } from "@/lib/types/survey";
 
 export default function SavedSurveysPage() {
@@ -20,6 +21,16 @@ export default function SavedSurveysPage() {
       .map((saved) => byId.get(saved.id))
       .filter((survey): survey is SurveySummary => survey !== undefined);
   }, [surveys, savedSurveys]);
+
+  // 取得に成功したときだけ、削除された募集の ID を保存から消してヘッダーの件数と揃える。
+  // 保存の変更では再実行しないよう、依存に savedSurveys は入れない
+  useEffect(() => {
+    if (isLoading || error) return;
+    pruneSavedSurveys(
+      surveys.map((survey) => survey.id),
+      Date.now(),
+    );
+  }, [surveys, isLoading, error]);
 
   return (
     <div className="text-foreground min-h-screen bg-white">

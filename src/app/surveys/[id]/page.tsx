@@ -7,7 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { Header } from "@/components/header";
 import { useSurvey } from "@/hooks/use-survey";
-import { formatDates } from "@/lib/date";
+import { formatDates, formatTimestamp, isRecruitmentEnded } from "@/lib/date";
 import {
   ANSWER_METHOD_LABELS,
   formatReward,
@@ -16,12 +16,6 @@ import {
 
 const actionButtonClass =
   "flex h-12 w-full items-center justify-center rounded-full bg-purple-500 px-5 text-base font-bold text-white hover:bg-purple-600 md:h-14";
-
-function formatDate(iso: string | undefined) {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
-}
 
 function ContactAction({ survey }: { survey: Survey }) {
   const [isPhoneShown, setIsPhoneShown] = useState(false);
@@ -108,8 +102,9 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 function SurveyDetail({ id, survey }: { id: string; survey: Survey }) {
-  const postedAt = formatDate(survey.createdAt);
+  const postedAt = survey.createdAt ? formatTimestamp(survey.createdAt) : null;
   const reward = formatReward(survey);
+  const hasEnded = isRecruitmentEnded(survey.availableDates);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-2 pb-28 sm:px-6 md:pb-16">
@@ -119,6 +114,11 @@ function SurveyDetail({ id, survey }: { id: string; survey: Survey }) {
         </h1>
         <BookmarkButton id={id} title={survey.title} variant="labeled" />
       </div>
+      {hasEnded && (
+        <p className="mt-4 w-fit rounded-md bg-gray-200 px-3 py-2 text-sm font-bold text-gray-700">
+          募集終了（実施日はすべて終了しています）
+        </p>
+      )}
       {survey.answerMethod && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="rounded bg-gray-100 px-2.5 py-0.5 text-sm font-medium">
