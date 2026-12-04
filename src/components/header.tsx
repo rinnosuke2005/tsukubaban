@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
+import { SavedSurveysLink } from "@/components/saved-surveys-link";
 import { Button } from "@/components/ui/button";
 
 type HeaderProps = {
@@ -28,6 +29,7 @@ export function Header({
           />
         </Link>
         <div className="flex items-center gap-3 sm:gap-4">
+          <SavedSurveysLink />
           {showCreateButton && (
             <Button
               asChild
