@@ -26,7 +26,7 @@ type DateMultiPickerProps = {
 };
 
 // 複数の日付を選ぶカレンダー。今日より前の日は選べない。
-// 「1日ずつ」は押した日を選ぶ・外す。「範囲で選ぶ」は開始日と終了日を押すと間の日をまとめて選ぶ。
+// 「1日ずつ」は押した日を選ぶ・外す。「範囲で選ぶ」は開始日と終了日を押すと間の日をまとめて選ぶ・外す。
 // 投稿フォームの実施日と、一覧の「参加したい日」の絞り込みで使う
 export function DateMultiPicker({
   value,
@@ -38,8 +38,11 @@ export function DateMultiPicker({
     () => new Date(now.getFullYear(), now.getMonth(), 1),
   );
   const [mode, setMode] = useState<SelectMode>("single");
-  // 範囲で選ぶときに、1回目に押した日を覚えておく
-  const [rangeStart, setRangeStart] = useState<string | null>(null);
+  // 範囲で選ぶときに、1回目に押した日と、その日を選んだのか外したのかを覚えておく
+  const [rangeStart, setRangeStart] = useState<{
+    date: string;
+    isAdding: boolean;
+  } | null>(null);
   const todayString = today();
   const selected = new Set(value);
 
@@ -60,16 +63,18 @@ export function DateMultiPicker({
     onChange([...next].sort());
   }
 
-  // 範囲内がすでに全部選ばれていれば外し、そうでなければまとめて選ぶ。今日より前の日は含めない
-  function selectRange(start: string, end: string) {
+  // 開始日を選んだときはまとめて選び、外したときはまとめて外す。今日より前の日は含めない
+  function applyRange(start: string, end: string, isAdding: boolean) {
     const range = datesBetween(start, end).filter(
       (date) => date >= todayString,
     );
     const next = new Set(selected);
-    if (range.every((date) => next.has(date))) {
-      range.forEach((date) => next.delete(date));
-    } else {
-      range.forEach((date) => next.add(date));
+    for (const date of range) {
+      if (isAdding) {
+        next.add(date);
+      } else {
+        next.delete(date);
+      }
     }
     onChange([...next].sort());
   }
@@ -79,11 +84,18 @@ export function DateMultiPicker({
       toggle(date);
       return;
     }
+    // 1回目の時点で選択に反映し、終了日を押さずに投稿しても開始日が残るようにする
     if (rangeStart === null) {
-      setRangeStart(date);
+      setRangeStart({ date, isAdding: !selected.has(date) });
+      toggle(date);
       return;
     }
-    selectRange(rangeStart, date);
+    applyRange(rangeStart.date, date, rangeStart.isAdding);
+    setRangeStart(null);
+  }
+
+  function clear() {
+    onChange([]);
     setRangeStart(null);
   }
 
@@ -116,7 +128,7 @@ export function DateMultiPicker({
           <p className="text-muted-foreground text-xs" aria-live="polite">
             {rangeStart === null
               ? "開始日を押してください"
-              : `${formatMonthDay(rangeStart)}から、終了日を押してください`}
+              : `${formatMonthDay(rangeStart.date)}から、${rangeStart.isAdding ? "" : "外す範囲の"}終了日を押してください`}
           </p>
         )}
       </div>
@@ -170,7 +182,7 @@ export function DateMultiPicker({
                 disabled={isPast && !isSelected}
                 aria-pressed={isSelected}
                 aria-label={`${monthIndex + 1}月${i + 1}日`}
-                data-range-start={date === rangeStart || undefined}
+                data-range-start={date === rangeStart?.date || undefined}
                 className="aspect-square rounded-md hover:bg-purple-50 disabled:text-gray-300 disabled:hover:bg-transparent aria-pressed:bg-purple-500 aria-pressed:font-bold aria-pressed:text-white data-range-start:ring-2 data-range-start:ring-purple-500 data-range-start:ring-offset-1"
               >
                 {i + 1}
@@ -187,7 +199,7 @@ export function DateMultiPicker({
           </p>
           <button
             type="button"
-            onClick={() => onChange([])}
+            onClick={clear}
             className="text-muted-foreground shrink-0 hover:underline"
           >
             クリア
