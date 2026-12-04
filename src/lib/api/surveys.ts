@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase/client";
 import type {
   AnswerMethod,
   ContactType,
+  MySurvey,
   Survey,
   SurveySummary,
 } from "@/lib/types/survey";
@@ -25,6 +26,11 @@ type SurveyRow = SurveySummaryRow & {
   preferred_requirements: string[];
   created_at: string;
 };
+
+type MySurveyRow = Pick<
+  SurveyRow,
+  "id" | "title" | "answer_method" | "created_at"
+>;
 
 function toSurveySummary(row: SurveySummaryRow): SurveySummary {
   return {
@@ -70,6 +76,21 @@ export async function fetchSurvey(id: string): Promise<Survey | null> {
 
   const rows = (data ?? []) as SurveyRow[];
   return rows.length > 0 ? toSurvey(rows[0]) : null;
+}
+
+export async function fetchMySurveys(): Promise<MySurvey[]> {
+  const { data, error } = await supabase.rpc("get_my_surveys");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return ((data ?? []) as MySurveyRow[]).map((row) => ({
+    id: row.id,
+    title: row.title,
+    answerMethod: row.answer_method,
+    createdAt: row.created_at,
+  }));
 }
 
 export async function createSurvey(

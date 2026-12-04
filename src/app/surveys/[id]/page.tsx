@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BackLink } from "@/components/back-link";
 import { Header } from "@/components/header";
 import { useSurvey } from "@/hooks/use-survey";
-import { formatDates, isRecruitmentEnded } from "@/lib/date";
+import { formatDates, formatTimestamp, isRecruitmentEnded } from "@/lib/date";
 import {
   ANSWER_METHOD_LABELS,
   formatReward,
@@ -15,12 +15,6 @@ import {
 
 const actionButtonClass =
   "flex h-12 w-full items-center justify-center rounded-full bg-purple-500 px-5 text-base font-bold text-white hover:bg-purple-600 md:h-14";
-
-function formatDate(iso: string | undefined) {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
-}
 
 function ContactAction({ survey }: { survey: Survey }) {
   const [isPhoneShown, setIsPhoneShown] = useState(false);
@@ -107,7 +101,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 function SurveyDetail({ survey }: { survey: Survey }) {
-  const postedAt = formatDate(survey.createdAt);
+  const postedAt = survey.createdAt ? formatTimestamp(survey.createdAt) : null;
   const reward = formatReward(survey);
   const hasEnded = isRecruitmentEnded(survey.availableDates);
 
