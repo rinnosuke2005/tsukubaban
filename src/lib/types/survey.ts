@@ -35,6 +35,10 @@ export type SurveySummary = Pick<
   | "availableDates"
 >;
 
+export type MySurvey = Required<
+  Pick<Survey, "id" | "title" | "answerMethod" | "createdAt">
+>;
+
 export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
   url: "URL",
   email: "メール",
