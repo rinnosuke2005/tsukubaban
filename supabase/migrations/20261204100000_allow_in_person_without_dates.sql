@@ -1,6 +1,6 @@
 -- 対面の募集でも実施日を省略できるようにする。
 -- 日程が未定の対面募集もあるため、実施日が空なら「日程の指定なし」として登録する。
--- シグネチャは変えず、対面時の実施日の必須チェックだけを外す
+-- シグネチャ・ログイン必須チェック・投稿者の記録は add_survey_owner のまま変えず、対面時の実施日の必須チェックだけを外す
 create or replace function public.create_survey(
   p_title text,
   p_recruiter_name text,
@@ -29,7 +29,12 @@ declare
   v_contact_value text := trim(p_contact_value);
   v_description text := trim(coalesce(p_description, ''));
   v_reward_detail text := trim(coalesce(p_reward_detail, ''));
+  v_user_id uuid := auth.uid();
 begin
+  -- 実行権限から anon を外すのに加え、権限設定の誤りに備えて関数内でも未ログインを拒否する
+  if v_user_id is null then
+    raise exception 'login required';
+  end if;
   if trim(p_title) = '' then
     raise exception 'title must not be empty';
   end if;
@@ -86,17 +91,21 @@ begin
   insert into public.surveys (
     title, recruiter_name, affiliation, contact_type, contact_value,
     requirements, description, has_reward, reward_detail, estimated_minutes, preferred_requirements,
-    answer_method, available_dates
+    answer_method, available_dates, user_id
   )
   values (
     p_title, p_recruiter_name, p_affiliation, p_contact_type, v_contact_value,
     v_requirements, v_description, p_has_reward,
     case when p_has_reward and v_reward_detail <> '' then v_reward_detail end,
     p_estimated_minutes, v_preferred_requirements,
-    p_answer_method, v_available_dates
+    p_answer_method, v_available_dates, v_user_id
   )
   returning * into v_survey;
 
   return v_survey;
 end;
 $$;
+
+-- 投稿はログインユーザーだけに許可する
+revoke execute on function public.create_survey(text, text, text, text, text, boolean, integer, text[], text, text, text[], text, date[]) from anon, public;
+grant execute on function public.create_survey(text, text, text, text, text, boolean, integer, text[], text, text, text[], text, date[]) to authenticated;
