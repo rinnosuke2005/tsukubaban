@@ -142,6 +142,9 @@ function validateSurvey(survey: Survey): SurveyErrors {
 export function SurveyForm() {
   const router = useRouter();
   const [survey, setSurvey] = useState<Survey>(initialSurvey);
+  const [contactDrafts, setContactDrafts] = useState<
+    Record<ContactType, string>
+  >({ url: "", email: "", phone: "" });
   const [errors, setErrors] = useState<SurveyErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -155,7 +158,15 @@ export function SurveyForm() {
 
   function changeContactType(contactType: ContactType) {
     if (contactType === survey.contactType) return;
-    setSurvey({ ...survey, contactType, contactValue: "" });
+    setContactDrafts((prev) => ({
+      ...prev,
+      [survey.contactType]: survey.contactValue,
+    }));
+    setSurvey({
+      ...survey,
+      contactType,
+      contactValue: contactDrafts[contactType],
+    });
     setErrors((prev) => ({ ...prev, contactValue: undefined }));
   }
 
@@ -222,6 +233,7 @@ export function SurveyForm() {
           .filter((r) => r !== ""),
       });
       setSurvey(initialSurvey);
+      setContactDrafts({ url: "", email: "", phone: "" });
       router.push("/");
       return true;
     } catch (err) {
