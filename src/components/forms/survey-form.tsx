@@ -127,7 +127,7 @@ function validateSurvey(survey: Survey): SurveyErrors {
   if (survey.answerMethod === null) {
     errors.answerMethod = "回答方法を選択してください";
   }
- // 範囲でまとめて選ぶと上限を超えやすいため、DB に送る前に止める
+  // 範囲でまとめて選ぶと上限を超えやすいため、DB に送る前に止める
   if (survey.availableDates.length > AVAILABLE_DATES_MAX_COUNT) {
     errors.availableDates = `実施日は${AVAILABLE_DATES_MAX_COUNT}日以内で選んでください`;
   }
