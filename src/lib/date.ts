@@ -15,7 +15,17 @@ function nextDay(date: string): string {
   return toDateString(new Date(year, month - 1, day + 1));
 }
 
-function formatMonthDay(date: string): string {
+// start から end までの日を両端を含めて返す。start と end は逆順でもよい
+export function datesBetween(start: string, end: string): string[] {
+  const [from, to] = start <= end ? [start, end] : [end, start];
+  const dates: string[] = [];
+  for (let date = from; date <= to; date = nextDay(date)) {
+    dates.push(date);
+  }
+  return dates;
+}
+
+export function formatMonthDay(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}/${day}`;
 }

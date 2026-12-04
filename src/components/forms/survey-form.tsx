@@ -27,6 +27,8 @@ import {
 
 const DESCRIPTION_MAX_LENGTH = 1200;
 const REWARD_DETAIL_MAX_LENGTH = 100;
+// DB の create_survey と同じ上限
+const AVAILABLE_DATES_MAX_COUNT = 100;
 
 const REWARD_OPTIONS = [
   { value: true, label: "あり" },
@@ -125,6 +127,10 @@ function validateSurvey(survey: Survey): SurveyErrors {
   if (survey.answerMethod === null) {
     errors.answerMethod = "回答方法を選択してください";
   }
+ // 範囲でまとめて選ぶと上限を超えやすいため、DB に送る前に止める
+  if (survey.availableDates.length > AVAILABLE_DATES_MAX_COUNT) {
+    errors.availableDates = `実施日は${AVAILABLE_DATES_MAX_COUNT}日以内で選んでください`;
+  }
   if (survey.hasReward === null) {
     errors.hasReward = "謝礼の有無を選択してください";
   }
@@ -135,6 +141,9 @@ function validateSurvey(survey: Survey): SurveyErrors {
 export function SurveyForm() {
   const router = useRouter();
   const [survey, setSurvey] = useState<Survey>(initialSurvey);
+  const [contactDrafts, setContactDrafts] = useState<
+    Record<ContactType, string>
+  >({ url: "", email: "", phone: "" });
   const [errors, setErrors] = useState<SurveyErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -147,7 +156,15 @@ export function SurveyForm() {
 
   function changeContactType(contactType: ContactType) {
     if (contactType === survey.contactType) return;
-    setSurvey({ ...survey, contactType, contactValue: "" });
+    setContactDrafts((prev) => ({
+      ...prev,
+      [survey.contactType]: survey.contactValue,
+    }));
+    setSurvey({
+      ...survey,
+      contactType,
+      contactValue: contactDrafts[contactType],
+    });
     setErrors((prev) => ({ ...prev, contactValue: undefined }));
   }
 
@@ -214,6 +231,7 @@ export function SurveyForm() {
           .filter((r) => r !== ""),
       });
       setSurvey(initialSurvey);
+      setContactDrafts({ url: "", email: "", phone: "" });
       router.push("/");
       return true;
     } catch (err) {
@@ -470,6 +488,7 @@ export function SurveyForm() {
             </FieldLabel>
             <Textarea
               id="survey-description"
+              className="field-sizing-content"
               maxLength={DESCRIPTION_MAX_LENGTH}
               placeholder={
                 "例）卒業論文の調査として、学習習慣と睡眠時間の関係を調べています。"
