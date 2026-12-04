@@ -21,7 +21,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { matchesFilters } from "@/lib/survey-filters";
-import { formatDates } from "@/lib/date";
+import { formatDates, isRecruitmentEnded } from "@/lib/date";
 import { ANSWER_METHOD_LABELS, formatReward } from "@/lib/types/survey";
 
 const REQUIREMENTS_PREVIEW_COUNT = 3;
@@ -93,6 +93,7 @@ export default function Home() {
           <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {filteredSurveys.map((survey) => {
               const reward = formatReward(survey);
+              const hasEnded = isRecruitmentEnded(survey.availableDates);
               const dates =
                 survey.availableDates.length > 0
                   ? formatDates(survey.availableDates)
@@ -104,8 +105,19 @@ export default function Home() {
 
               return (
                 <li key={survey.id}>
-                  <Card className="group relative h-full min-h-[26rem] transition-all duration-200 hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg">
+                  <Card
+                    className={`group relative h-full min-h-[26rem] transition-all duration-200 ${
+                      hasEnded
+                        ? "border-2 border-neutral-700 bg-neutral-400 [&_[data-slot=card-content]>span]:bg-neutral-400 [&_[data-slot=card-content]>span]:text-neutral-500 [&_[data-slot=card-description]>span]:text-neutral-600 [&_[data-slot=card-title]]:text-neutral-600 [&_button]:text-neutral-600 [&_li]:bg-neutral-400 [&_li]:text-neutral-500 [&_p]:text-neutral-600"
+                        : "hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg"
+                    }`}
+                  >
                     <CardHeader>
+                      {hasEnded && (
+                        <span className="w-fit rounded-md bg-neutral-800 px-3 py-1 text-sm font-bold text-white">
+                          募集終了
+                        </span>
+                      )}
                       <CardTitle className="line-clamp-2 min-w-0 text-xl font-bold break-words transition-colors group-hover:text-purple-700">
                         <Link
                           href={`/surveys/${survey.id}`}
@@ -182,7 +194,13 @@ export default function Home() {
                           {ANSWER_METHOD_LABELS[survey.answerMethod]}
                         </span>
                       )}
-                      <div className="-mx-(--card-spacing) mt-auto flex h-56 shrink-0 flex-col gap-2 border-t border-gray-200 bg-gray-100 px-(--card-spacing) py-2.5">
+                      <div
+                        className={`-mx-(--card-spacing) mt-auto flex h-56 shrink-0 flex-col gap-2 border-t px-(--card-spacing) py-2.5 ${
+                          hasEnded
+                            ? "border-neutral-600 bg-neutral-400"
+                            : "border-gray-200 bg-gray-100"
+                        }`}
+                      >
                         <p className="text-foreground/70 shrink-0 text-sm font-semibold tracking-wide">
                           必須条件
                         </p>
