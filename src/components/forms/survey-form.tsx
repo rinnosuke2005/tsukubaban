@@ -28,12 +28,8 @@ import {
 const DESCRIPTION_MAX_LENGTH = 1200;
 const REWARD_DETAIL_MAX_LENGTH = 100;
 // DB の create_survey と同じ上限
+const REWARD_AMOUNT_MAX = 10_000_000;
 const AVAILABLE_DATES_MAX_COUNT = 100;
-
-const REWARD_OPTIONS = [
-  { value: true, label: "あり" },
-  { value: false, label: "なし" },
-];
 
 const CONTACT_TYPES: ContactType[] = ["url", "email", "phone"];
 
@@ -78,6 +74,7 @@ const initialSurvey: Survey = {
   preferredRequirements: [""],
   hasReward: null,
   rewardDetail: "",
+  rewardAmount: null,
   answerMethod: null,
   availableDates: [],
 };
@@ -138,8 +135,14 @@ function validateSurvey(survey: Survey): SurveyErrors {
   if (survey.availableDates.length > AVAILABLE_DATES_MAX_COUNT) {
     errors.availableDates = `実施日は${AVAILABLE_DATES_MAX_COUNT}日以内で選んでください`;
   }
-  if (survey.hasReward === null) {
-    errors.hasReward = "謝礼の有無を選択してください";
+  // 謝礼は任意。金額を入力した場合だけ、並び替えに使えるよう総額（円）の形式を確認する
+  if (
+    survey.rewardAmount !== null &&
+    (!Number.isInteger(survey.rewardAmount) ||
+      survey.rewardAmount < 1 ||
+      survey.rewardAmount > REWARD_AMOUNT_MAX)
+  ) {
+    errors.rewardAmount = `謝礼の総額は1〜${REWARD_AMOUNT_MAX.toLocaleString("ja-JP")}円の整数で入力してください`;
   }
 
   return errors;
@@ -176,16 +179,6 @@ export function SurveyForm() {
     setErrors((prev) => ({ ...prev, contactValue: undefined }));
   }
 
-  function changeHasReward(hasReward: boolean) {
-    if (hasReward === survey.hasReward) return;
-    setSurvey({
-      ...survey,
-      hasReward,
-      rewardDetail: hasReward ? survey.rewardDetail : "",
-    });
-    setErrors((prev) => ({ ...prev, hasReward: undefined }));
-  }
-
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isLoggedIn === null) return;
@@ -195,9 +188,15 @@ export function SurveyForm() {
 
   // 投稿できたかを返す。ログインへ遷移する場合も、まだ投稿していないので false
   async function submitSurvey(
-    target: Survey,
+    input: Survey,
     loggedIn: boolean,
   ): Promise<boolean> {
+    // 謝礼の有無は入力欄から決める。金額も内容も空なら「謝礼なし」
+    const target: Survey = {
+      ...input,
+      hasReward:
+        input.rewardAmount !== null || input.rewardDetail.trim() !== "",
+    };
     const validationErrors = validateSurvey(target);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -458,41 +457,46 @@ export function SurveyForm() {
             )}
           </Field>
 
-          <Field data-invalid={!!errors.hasReward}>
-            <FieldLabel id="survey-has-reward-label">
-              謝礼<span className="text-destructive">*</span>
-            </FieldLabel>
-            <div
-              role="group"
-              aria-labelledby="survey-has-reward-label"
-              className="border-input grid grid-cols-2 overflow-hidden rounded-lg border"
-            >
-              {REWARD_OPTIONS.map(({ value, label }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={survey.hasReward === value}
-                  onClick={() => changeHasReward(value)}
-                  className="text-muted-foreground border-input py-2 text-sm not-first:border-l aria-pressed:bg-purple-50 aria-pressed:font-bold aria-pressed:text-purple-700"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {survey.hasReward && (
+          <Field data-invalid={!!errors.rewardAmount}>
+            <FieldLabel htmlFor="survey-reward-amount">謝礼</FieldLabel>
+            <div className="flex items-center gap-2">
               <Input
-                id="survey-reward-detail"
-                type="text"
-                aria-label="謝礼の内容"
-                maxLength={REWARD_DETAIL_MAX_LENGTH}
-                placeholder="例）図書カード500円"
-                value={survey.rewardDetail}
-                onChange={(e) =>
-                  setSurvey({ ...survey, rewardDetail: e.target.value })
-                }
+                id="survey-reward-amount"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={REWARD_AMOUNT_MAX}
+                step={1}
+                aria-label="謝礼の総額（円）"
+                placeholder="総額（例：500）"
+                value={survey.rewardAmount ?? ""}
+                onChange={(e) => {
+                  setSurvey({
+                    ...survey,
+                    rewardAmount:
+                      e.target.value === "" ? null : Number(e.target.value),
+                  });
+                  setErrors((prev) => ({ ...prev, rewardAmount: undefined }));
+                }}
+                aria-invalid={!!errors.rewardAmount}
               />
-            )}
-            <FieldError>{errors.hasReward}</FieldError>
+              <span className="shrink-0 text-sm">円</span>
+            </div>
+            <FieldError>{errors.rewardAmount}</FieldError>
+            <Input
+              id="survey-reward-detail"
+              type="text"
+              aria-label="謝礼の内容"
+              maxLength={REWARD_DETAIL_MAX_LENGTH}
+              placeholder="謝礼の内容（例：図書カード）"
+              value={survey.rewardDetail}
+              onChange={(e) =>
+                setSurvey({ ...survey, rewardDetail: e.target.value })
+              }
+            />
+            <FieldDescription>
+              時給ではなく、1回の参加で受け取れる総額を入力してください。どちらも空欄の場合は「謝礼なし」として投稿されます
+            </FieldDescription>
           </Field>
 
           <Field>

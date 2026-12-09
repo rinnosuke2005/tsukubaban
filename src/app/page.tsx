@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { matchesFilters } from "@/lib/survey-filters";
+import { matchesFilters, sortSurveys } from "@/lib/survey-filters";
 import { formatDates } from "@/lib/date";
 import { ANSWER_METHOD_LABELS, formatReward } from "@/lib/types/survey";
 
@@ -61,7 +61,11 @@ export default function Home() {
   const { filters, setFilter, clearFilters, isDefault } = useSurveyFilters();
 
   const filteredSurveys = useMemo(
-    () => surveys.filter((survey) => matchesFilters(survey, filters)),
+    () =>
+      sortSurveys(
+        surveys.filter((survey) => matchesFilters(survey, filters)),
+        filters.sort,
+      ),
     [surveys, filters],
   );
 

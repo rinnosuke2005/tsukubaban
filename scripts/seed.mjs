@@ -39,7 +39,8 @@ const SURVEYS = [
     p_description:
       "SNSの利用頻度と利用目的についてお尋ねします。所要時間は5分程度です。",
     p_has_reward: true,
-    p_reward_detail: "図書カード500円",
+    p_reward_detail: "図書カード",
+    p_reward_amount: 500,
     p_requirements: ["20歳以上であること"],
     p_preferred_requirements: ["写真や動画の投稿経験がある方歓迎"],
   },
@@ -98,7 +99,8 @@ const SURVEYS = [
     p_description:
       "オンライン授業と対面授業の学習効果について、筑波大学構内で10分程度のインタビューを行います。日程は電話で調整します。",
     p_has_reward: true,
-    p_reward_detail: "QUOカード1,000円分",
+    p_reward_detail: "QUOカード",
+    p_reward_amount: 1000,
     p_requirements: [
       "筑波大学の学生であること",
       "回答は任意で、いつでも中断できます",
@@ -126,7 +128,8 @@ const SURVEYS = [
     p_description:
       "睡眠時間・就寝時刻と学業成績の関連を調べる卒業研究です。平日と休日の睡眠習慣、授業への出席状況、直近の学期の成績区分についてお尋ねします。所要時間は10分程度で、設問には無理のない範囲でお答えください。回答内容は統計処理のみに使用し、個人が特定される形で公開することはありません。回答後に同意を撤回したい場合は、募集者までご連絡ください。",
     p_has_reward: true,
-    p_reward_detail: "図書カード500円",
+    p_reward_detail: "図書カード",
+    p_reward_amount: 500,
     p_requirements: [
       "筑波大学の学生であること",
       "スマートフォンを所有していること",
@@ -160,7 +163,8 @@ const SURVEYS = [
     p_answer_method: "in_person",
     p_available_dates: days(5, 6, 12, 13),
     p_has_reward: true,
-    p_reward_detail: "つくば市内で使える商品券500円分",
+    p_reward_detail: "つくば市内で使える商品券",
+    p_reward_amount: 500,
     p_requirements: ["週3回以上SNSを利用している方"],
   },
 ];
