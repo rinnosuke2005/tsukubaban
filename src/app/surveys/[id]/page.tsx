@@ -4,9 +4,10 @@ import { ExternalLink } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { BackLink } from "@/components/back-link";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { Header } from "@/components/header";
 import { useSurvey } from "@/hooks/use-survey";
-import { formatDates, formatTimestamp } from "@/lib/date";
+import { formatDates, formatTimestamp, isRecruitmentEnded } from "@/lib/date";
 import {
   ANSWER_METHOD_LABELS,
   formatReward,
@@ -100,15 +101,24 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-xl font-bold md:text-2xl">{children}</h2>;
 }
 
-function SurveyDetail({ survey }: { survey: Survey }) {
+function SurveyDetail({ id, survey }: { id: string; survey: Survey }) {
   const postedAt = survey.createdAt ? formatTimestamp(survey.createdAt) : null;
   const reward = formatReward(survey);
+  const hasEnded = isRecruitmentEnded(survey.availableDates);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-2 pb-28 sm:px-6 md:pb-16">
-      <h1 className="text-2xl font-bold break-words md:text-3xl">
-        {survey.title}
-      </h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="min-w-0 text-2xl font-bold break-words md:text-3xl">
+          {survey.title}
+        </h1>
+        <BookmarkButton id={id} title={survey.title} variant="labeled" />
+      </div>
+      {hasEnded && (
+        <p className="mt-4 w-fit rounded-md bg-gray-200 px-3 py-2 text-sm font-bold text-gray-700">
+          募集終了（実施日はすべて終了しています）
+        </p>
+      )}
       {survey.answerMethod && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="rounded bg-gray-100 px-2.5 py-0.5 text-sm font-medium">
@@ -216,7 +226,7 @@ export default function SurveyDetailPage() {
           募集が見つかりませんでした
         </p>
       ) : (
-        <SurveyDetail survey={survey} />
+        <SurveyDetail id={id} survey={survey} />
       )}
     </div>
   );
