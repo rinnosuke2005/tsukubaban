@@ -75,7 +75,7 @@ export function SurveyCard({
 
   return (
     <Card
-      className={`group relative h-full min-h-[26rem] transition-all duration-200 ${
+      className={`group relative h-full min-h-[26rem] overflow-hidden transition-all duration-200 ${
         hasEnded
           ? "border-2 border-neutral-700 bg-neutral-400 [&_[data-slot=card-content]>span]:bg-neutral-400 [&_[data-slot=card-content]>span]:text-neutral-500 [&_[data-slot=card-description]>span]:text-neutral-600 [&_[data-slot=card-title]]:text-neutral-600 [&_button]:text-neutral-600 [&_li]:bg-neutral-400 [&_li]:text-neutral-500 [&_p]:text-neutral-600"
           : "hover:-translate-y-1 hover:border-purple-300 hover:shadow-lg"
@@ -90,7 +90,7 @@ export function SurveyCard({
         <CardTitle className="line-clamp-2 min-w-0 text-xl font-bold break-words transition-colors group-hover:text-purple-700">
           <Link
             href={`/surveys/${survey.id}`}
-            className="focus-visible:after:ring-ring/50 cursor-pointer outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3"
+            className="focus-visible:after:inset-ring-ring/50 cursor-pointer outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:inset-ring-3"
           >
             {survey.title}
           </Link>
