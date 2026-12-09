@@ -6,16 +6,25 @@ import { SurveyCard } from "@/components/survey-card";
 import { SurveyFilterBar } from "@/components/survey-filter-bar";
 import { useSurveyFilters } from "@/hooks/use-survey-filters";
 import { useSurveys } from "@/hooks/use-surveys";
+import { isRecruitmentEnded, today } from "@/lib/date";
 import { matchesFilters } from "@/lib/survey-filters";
 
 export default function Home() {
   const { surveys, isLoading, error } = useSurveys();
 
   const { filters, setFilter, clearFilters, isDefault } = useSurveyFilters();
+  const currentDate = today();
 
   const filteredSurveys = useMemo(
-    () => surveys.filter((survey) => matchesFilters(survey, filters)),
-    [surveys, filters],
+    () =>
+      surveys
+        .filter((survey) => matchesFilters(survey, filters))
+        .map((survey) => ({
+          survey,
+          hasEnded: isRecruitmentEnded(survey.availableDates, currentDate),
+        }))
+        .sort((a, b) => Number(a.hasEnded) - Number(b.hasEnded)),
+    [surveys, filters, currentDate],
   );
 
   return (
@@ -44,9 +53,9 @@ export default function Home() {
           </p>
         ) : (
           <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredSurveys.map((survey) => (
+            {filteredSurveys.map(({ survey, hasEnded }) => (
               <li key={survey.id}>
-                <SurveyCard survey={survey} />
+                <SurveyCard survey={survey} hasEnded={hasEnded} />
               </li>
             ))}
           </ul>
