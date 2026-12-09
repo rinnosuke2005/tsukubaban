@@ -56,9 +56,14 @@ function RequirementItem({
 }
 
 // 募集一覧と保存一覧で共通のカード。タイトルのリンクがカード全体を覆う
-export function SurveyCard({ survey }: { survey: SurveySummary }) {
+export function SurveyCard({
+  survey,
+  hasEnded = isRecruitmentEnded(survey.availableDates),
+}: {
+  survey: SurveySummary;
+  hasEnded?: boolean;
+}) {
   const reward = formatReward(survey);
-  const hasEnded = isRecruitmentEnded(survey.availableDates);
   const dates =
     survey.availableDates.length > 0
       ? formatDates(survey.availableDates)
