@@ -7,7 +7,7 @@ export function BackLink() {
   return (
     <Link
       href="/"
-      className="text-foreground/75 hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 -ml-2 my-1 inline-flex h-10 items-center gap-0.5 rounded-lg px-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none"
+      className="text-foreground/75 hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 my-1 -ml-2 inline-flex h-10 items-center gap-0.5 rounded-lg px-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none"
     >
       <ChevronLeft aria-hidden className="size-4" />
       一覧に戻る
