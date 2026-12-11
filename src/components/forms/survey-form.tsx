@@ -63,7 +63,7 @@ const CONTACT_FIELD: Record<
     label: "連絡先の電話番号",
     inputType: "tel",
     placeholder: "例）090-1234-5678",
-    notice: "入力した番号は詳細ページで全員に公開されます。",
+    notice: "入力した番号は詳細ページで全員に公開されます",
   },
 };
 
@@ -295,7 +295,7 @@ export function SurveyForm() {
   }, []);
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
       <form onSubmit={handleSubmit} noValidate>
         <FieldGroup>
           {/* ログインから戻った直後はページ先頭が表示されるため、状況をフォームの上に出す */}
@@ -386,7 +386,7 @@ export function SurveyForm() {
               ))}
             </div>
             <FieldDescription>
-              Webフォーム・メール・電話はオンライン、会って実施するものは対面を選んでください
+              会って行う場合は「対面」を選んでください
             </FieldDescription>
             <FieldError>{errors.answerMethod}</FieldError>
           </Field>
@@ -394,7 +394,7 @@ export function SurveyForm() {
           <Field data-invalid={!!errors.availableDates}>
             <FieldLabel id="survey-available-dates-label">実施日</FieldLabel>
             <FieldDescription>
-              参加できる日をタップして選んでください。日程が決まっていない場合や、いつでも回答できる場合は空のままで構いません
+              参加できる日を選んでください。未定なら空のままで構いません
             </FieldDescription>
             <DateMultiPicker
               labelledBy="survey-available-dates-label"
@@ -490,9 +490,7 @@ export function SurveyForm() {
               id="survey-description"
               className="field-sizing-content"
               maxLength={DESCRIPTION_MAX_LENGTH}
-              placeholder={
-                "例）卒業論文の調査として、学習習慣と睡眠時間の関係を調べています。"
-              }
+              placeholder={"例）調査の目的、所要時間、回答期間、注意事項"}
               value={survey.description}
               onChange={(e) =>
                 setSurvey({ ...survey, description: e.target.value })
@@ -506,7 +504,7 @@ export function SurveyForm() {
           <RequirementFields
             id="survey-requirements"
             label="必須条件"
-            description="参加に必要な条件です。一覧には先頭3件を表示し、残りはポップアップで確認できます。左のハンドルをドラッグすると並び替えできます。条件がなければ空欄にしてください。"
+            description="募集一覧には、上から3件が表示されます"
             placeholder="例）大学生であること"
             values={survey.requirements}
             onChange={(requirements) => setSurvey({ ...survey, requirements })}
@@ -514,7 +512,7 @@ export function SurveyForm() {
           <RequirementFields
             id="survey-preferred-requirements"
             label="歓迎条件"
-            description="満たしていなくても参加できる条件です。条件がなければ空欄にしてください。"
+            description="満たさなくても参加できる条件です"
             placeholder="例）留学経験がある方歓迎"
             values={survey.preferredRequirements}
             onChange={(preferredRequirements) =>
