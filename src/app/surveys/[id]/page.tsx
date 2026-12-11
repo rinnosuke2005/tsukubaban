@@ -7,25 +7,38 @@ import { BackLink } from "@/components/back-link";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { Header } from "@/components/header";
 import { useSurvey } from "@/hooks/use-survey";
-import { formatDates, formatTimestamp, isRecruitmentEnded } from "@/lib/date";
+import { formatDates, formatTimestamp } from "@/lib/date";
 import {
   ANSWER_METHOD_LABELS,
+  SURVEY_STATUS_LABELS,
   formatReward,
-  type Survey,
+  type ContactType,
+  type PublicSurvey,
 } from "@/lib/types/survey";
+
+const STATUS_NOTICES = {
+  ended: "実施日はすべて過ぎています",
+  stopped: "投稿者が受付を止めています",
+} as const;
 
 const actionButtonClass =
   "flex h-12 w-full items-center justify-center rounded-full bg-purple-500 px-5 text-base font-bold text-white hover:bg-purple-600 md:h-14";
 
-function ContactAction({ survey }: { survey: Survey }) {
+function ContactAction({
+  contactType,
+  contactValue,
+}: {
+  contactType: ContactType;
+  contactValue: string;
+}) {
   const [isPhoneShown, setIsPhoneShown] = useState(false);
 
-  switch (survey.contactType) {
+  switch (contactType) {
     case "url":
       return (
         <>
           <a
-            href={survey.contactValue}
+            href={contactValue}
             target="_blank"
             rel="noopener noreferrer"
             className={actionButtonClass}
@@ -34,12 +47,12 @@ function ContactAction({ survey }: { survey: Survey }) {
           </a>
           {/* 投稿された URL は誰でも自由に登録できるため、押す前に行き先を確認できるよう全文を表示する */}
           <a
-            href={survey.contactValue}
+            href={contactValue}
             target="_blank"
             rel="noopener noreferrer"
             className="text-foreground text-center text-sm font-medium break-all underline decoration-purple-300 underline-offset-4 hover:decoration-purple-500"
           >
-            {survey.contactValue}
+            {contactValue}
             <ExternalLink
               className="ml-1 inline size-3.5 align-[-0.125em]"
               aria-hidden
@@ -50,17 +63,12 @@ function ContactAction({ survey }: { survey: Survey }) {
     case "email":
       return (
         <>
-          <a
-            href={`mailto:${survey.contactValue}`}
-            className={actionButtonClass}
-          >
+          <a href={`mailto:${contactValue}`} className={actionButtonClass}>
             メールで回答する
           </a>
           <div className="hidden text-xs md:block">
             <p className="text-muted-foreground">宛先</p>
-            <p className="text-sm font-medium break-all">
-              {survey.contactValue}
-            </p>
+            <p className="text-sm font-medium break-all">{contactValue}</p>
             <p className="text-muted-foreground mt-1">
               メールアプリが開きます。開かない場合は宛先をコピーしてください。
             </p>
@@ -71,10 +79,10 @@ function ContactAction({ survey }: { survey: Survey }) {
       return isPhoneShown ? (
         <>
           <a
-            href={`tel:${survey.contactValue}`}
+            href={`tel:${contactValue}`}
             className="flex h-12 w-full items-center justify-center rounded-full bg-purple-50 px-5 text-xl font-bold text-purple-700 md:h-14"
           >
-            {survey.contactValue}
+            {contactValue}
           </a>
           <p className="text-muted-foreground hidden text-xs md:block">
             スマートフォンではタップで発信できます。連絡可能な時間帯は概要を確認してください。
@@ -101,22 +109,27 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-xl font-bold md:text-2xl">{children}</h2>;
 }
 
-function SurveyDetail({ id, survey }: { id: string; survey: Survey }) {
+function SurveyDetail({ id, survey }: { id: string; survey: PublicSurvey }) {
   const postedAt = survey.createdAt ? formatTimestamp(survey.createdAt) : null;
   const reward = formatReward(survey);
-  const hasEnded = isRecruitmentEnded(survey.availableDates);
+  // 連絡先は受付中の募集にだけ DB が返す。受付中でなければ回答の入り口を出さない
+  const { status, contactType, contactValue } = survey;
+  const canAnswer =
+    status === "open" && contactType !== null && contactValue !== null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pt-2 pb-28 sm:px-6 md:pb-16">
+    <div
+      className={`mx-auto w-full max-w-5xl px-4 pt-2 sm:px-6 md:pb-16 ${canAnswer ? "pb-28" : "pb-16"}`}
+    >
       <div className="flex items-start justify-between gap-4">
         <h1 className="min-w-0 text-2xl font-bold break-words md:text-3xl">
           {survey.title}
         </h1>
         <BookmarkButton id={id} title={survey.title} variant="labeled" />
       </div>
-      {hasEnded && (
+      {status !== "open" && (
         <p className="mt-4 w-fit rounded-md bg-gray-200 px-3 py-2 text-sm font-bold text-gray-700">
-          募集終了（実施日はすべて終了しています）
+          {SURVEY_STATUS_LABELS[status]}（{STATUS_NOTICES[status]}）
         </p>
       )}
       {survey.answerMethod && (
@@ -195,9 +208,14 @@ function SurveyDetail({ id, survey }: { id: string; survey: Survey }) {
           )}
         </main>
 
-        <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-3 border-t border-gray-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-6 md:border-0 md:p-0">
-          <ContactAction survey={survey} />
-        </div>
+        {canAnswer && (
+          <div className="fixed inset-x-0 bottom-0 z-20 flex flex-col gap-3 border-t border-gray-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:sticky md:inset-auto md:top-6 md:border-0 md:p-0">
+            <ContactAction
+              contactType={contactType}
+              contactValue={contactValue}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

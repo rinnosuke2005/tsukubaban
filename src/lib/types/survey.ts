@@ -2,6 +2,9 @@ export type ContactType = "url" | "email" | "phone";
 
 export type AnswerMethod = "online" | "in_person";
 
+// open: 受付中 / ended: 実施日がすべて過ぎた / stopped: 投稿者が受付を止めた。
+export type SurveyStatus = "open" | "ended" | "stopped";
+
 export type Survey = {
   id?: string;
   title: string;
@@ -36,11 +39,26 @@ export type SurveySummary = Pick<
   | "rewardAmount"
   | "answerMethod"
   | "availableDates"
-> & { id: string };
+> & { id: string; status: SurveyStatus };
+
+// 詳細ページ用。受付中以外は DB が連絡先を返さない
+export type PublicSurvey = Omit<Survey, "contactType" | "contactValue"> & {
+  contactType: ContactType | null;
+  contactValue: string | null;
+  status: SurveyStatus;
+};
 
 export type MySurvey = Required<
   Pick<Survey, "id" | "title" | "answerMethod" | "createdAt">
->;
+> & { status: SurveyStatus };
+
+export const SURVEY_STATUS_LABELS: Record<
+  Exclude<SurveyStatus, "open">,
+  string
+> = {
+  ended: "募集終了",
+  stopped: "募集停止",
+};
 
 export const CONTACT_TYPE_LABELS: Record<ContactType, string> = {
   url: "URL",

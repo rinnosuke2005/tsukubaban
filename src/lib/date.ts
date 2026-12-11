@@ -10,13 +10,6 @@ export function today(): string {
   return toDateString(new Date());
 }
 
-export function isRecruitmentEnded(
-  dates: string[],
-  currentDate: string = today(),
-): boolean {
-  return dates.length > 0 && dates.every((date) => date < currentDate);
-}
-
 function nextDay(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
   return toDateString(new Date(year, month - 1, day + 1));
