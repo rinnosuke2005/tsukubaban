@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { hasSession, signInWithGoogle } from "@/lib/api/auth";
-import { createSurvey } from "@/lib/api/surveys";
+import { createSurvey, updateMySurvey } from "@/lib/api/surveys";
 import { saveSurveyDraft, takeSurveyDraft } from "@/lib/survey-draft";
 import {
   ANSWER_METHOD_LABELS,
@@ -141,17 +141,28 @@ function validateSurvey(survey: Survey): SurveyErrors {
   return errors;
 }
 
-export function SurveyForm() {
+type SurveyFormProps = {
+  // 指定すると、その募集の編集フォームになる。未指定は新規投稿
+  editing?: { id: string; survey: Survey };
+};
+
+export function SurveyForm({ editing }: SurveyFormProps) {
   const router = useRouter();
-  const [survey, setSurvey] = useState<Survey>(initialSurvey);
+  const isEditing = editing !== undefined;
+  const [survey, setSurvey] = useState<Survey>(
+    editing?.survey ?? initialSurvey,
+  );
   const [contactDrafts, setContactDrafts] = useState<
     Record<ContactType, string>
   >({ url: "", email: "", phone: "" });
   const [errors, setErrors] = useState<SurveyErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // null はログイン状態の確認中。確認前に送信されると、ログイン済みでも OAuth に進んでしまう
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  // null はログイン状態の確認中。確認前に送信されると、ログイン済みでも OAuth に進んでしまう。
+  // 編集は、ログイン済みの本人だけがフォームを開ける。セッション切れは保存時に DB が拒否する
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(
+    isEditing ? true : null,
+  );
   const [autoSubmitStatus, setAutoSubmitStatus] = useState<
     "submitting" | "failed" | null
   >(null);
@@ -218,24 +229,35 @@ export function SurveyForm() {
       .map((r) => r.trim())
       .filter((r) => r !== "");
 
+    const payload = {
+      ...target,
+      contactValue: target.contactValue.trim(),
+      description: target.description.trim(),
+      rewardDetail: target.rewardDetail.trim(),
+      requirements: trimmedRequirements,
+      preferredRequirements: target.preferredRequirements
+        .map((r) => r.trim())
+        .filter((r) => r !== ""),
+    };
+
     try {
-      await createSurvey({
-        ...target,
-        contactValue: target.contactValue.trim(),
-        description: target.description.trim(),
-        rewardDetail: target.rewardDetail.trim(),
-        requirements: trimmedRequirements,
-        preferredRequirements: target.preferredRequirements
-          .map((r) => r.trim())
-          .filter((r) => r !== ""),
-      });
+      if (editing) {
+        await updateMySurvey(editing.id, payload);
+        router.push("/my");
+        return true;
+      }
+      await createSurvey(payload);
       setSurvey(initialSurvey);
       setContactDrafts({ url: "", email: "", phone: "" });
       router.push("/");
       return true;
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : "アンケートの投稿に失敗しました",
+        err instanceof Error
+          ? err.message
+          : isEditing
+            ? "募集の保存に失敗しました"
+            : "アンケートの投稿に失敗しました",
       );
       return false;
     } finally {
@@ -252,6 +274,7 @@ export function SurveyForm() {
 
   // ログイン状態を取得し、ログインから戻った場合は退避した入力を復元する
   useEffect(() => {
+    if (isEditing) return;
     let ignore = false;
 
     hasSession()
@@ -276,11 +299,12 @@ export function SurveyForm() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [isEditing]);
 
   // Google ログイン画面からブラウザバックすると、bfcache によって遷移直前の「送信中」のまま
   // ページが復元される。復元時は入力が画面に残っているため、送信中を解除して下書きは破棄する
   useEffect(() => {
+    if (isEditing) return;
     function handlePageShow(e: PageTransitionEvent) {
       if (!e.persisted) return;
       setIsSubmitting(false);
@@ -291,7 +315,7 @@ export function SurveyForm() {
     return () => {
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, []);
+  }, [isEditing]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4">
@@ -536,7 +560,13 @@ export function SurveyForm() {
               disabled={isSubmitting || isLoggedIn === null}
               className="w-full bg-purple-500 px-5 text-base text-white hover:bg-purple-600"
             >
-              {isSubmitting ? "送信中..." : "送信"}
+              {isSubmitting
+                ? isEditing
+                  ? "保存中..."
+                  : "送信中..."
+                : isEditing
+                  ? "保存"
+                  : "送信"}
             </Button>
             {isLoggedIn === false && (
               <p className="text-muted-foreground text-center text-xs">
