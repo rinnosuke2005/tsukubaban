@@ -17,9 +17,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { formatDates, isRecruitmentEnded } from "@/lib/date";
+import { formatDates } from "@/lib/date";
 import {
   ANSWER_METHOD_LABELS,
+  SURVEY_STATUS_LABELS,
   formatReward,
   type SurveySummary,
 } from "@/lib/types/survey";
@@ -56,13 +57,10 @@ function RequirementItem({
 }
 
 // 募集一覧と保存一覧で共通のカード。タイトルのリンクがカード全体を覆う
-export function SurveyCard({
-  survey,
-  hasEnded = isRecruitmentEnded(survey.availableDates),
-}: {
-  survey: SurveySummary;
-  hasEnded?: boolean;
-}) {
+export function SurveyCard({ survey }: { survey: SurveySummary }) {
+  // 終了・停止は、グレー表示と状態のラベルで受付中と見分ける
+  const inactiveStatus = survey.status === "open" ? null : survey.status;
+  const hasEnded = inactiveStatus !== null;
   const reward = formatReward(survey);
   const dates =
     survey.availableDates.length > 0
@@ -82,9 +80,9 @@ export function SurveyCard({
       }`}
     >
       <CardHeader>
-        {hasEnded && (
+        {inactiveStatus && (
           <span className="w-fit rounded-md bg-neutral-800 px-3 py-1 text-sm font-bold text-white">
-            募集終了
+            {SURVEY_STATUS_LABELS[inactiveStatus]}
           </span>
         )}
         <CardTitle className="line-clamp-2 min-w-0 text-xl font-bold break-words transition-colors group-hover:text-purple-700">

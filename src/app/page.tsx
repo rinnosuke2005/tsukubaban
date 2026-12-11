@@ -1,65 +1,119 @@
 "use client";
 
-import { useMemo } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Header } from "@/components/header";
 import { SurveyCard } from "@/components/survey-card";
 import { SurveyFilterBar } from "@/components/survey-filter-bar";
-import { useSurveyFilters } from "@/hooks/use-survey-filters";
+import { SurveyPagination } from "@/components/survey-pagination";
+import { useSurveyListQuery } from "@/hooks/use-survey-list-query";
 import { useSurveys } from "@/hooks/use-surveys";
-import { isRecruitmentEnded, today } from "@/lib/date";
-import { matchesFilters } from "@/lib/survey-filters";
+import { matchesFilters, sortSurveys } from "@/lib/survey-filters";
 
-export default function Home() {
+const PAGE_SIZE = 30;
+
+function SurveyListLoading() {
+  return <p className="text-muted-foreground text-base">読み込み中...</p>;
+}
+
+function SurveyResults() {
   const { surveys, isLoading, error } = useSurveys();
-
-  const { filters, setFilter, clearFilters, isDefault } = useSurveyFilters();
-  const currentDate = today();
-
+  const {
+    filters,
+    setFilter,
+    clearFilters,
+    isDefault,
+    requestedPage,
+    normalizePage,
+    setPage,
+  } = useSurveyListQuery();
+  const resultsStart = useRef<HTMLParagraphElement>(null);
   const filteredSurveys = useMemo(
     () =>
-      surveys
-        .filter((survey) => matchesFilters(survey, filters))
-        .map((survey) => ({
-          survey,
-          hasEnded: isRecruitmentEnded(survey.availableDates, currentDate),
-        }))
-        .sort((a, b) => Number(a.hasEnded) - Number(b.hasEnded)),
-    [surveys, filters, currentDate],
+      // 謝礼の並び替えのあと、安定ソートで受付中でない募集（終了・停止）を末尾へ移す
+      sortSurveys(
+        surveys.filter((survey) => matchesFilters(survey, filters)),
+        filters.sort,
+      ).sort(
+        (a, b) => Number(a.status !== "open") - Number(b.status !== "open"),
+      ),
+    [surveys, filters],
   );
 
+  const total = filteredSurveys.length;
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(requestedPage, lastPage);
+  const start = (page - 1) * PAGE_SIZE;
+  const end = Math.min(start + PAGE_SIZE, total);
+
+  useEffect(() => {
+    if (!isLoading && !error) normalizePage(lastPage);
+  }, [error, isLoading, lastPage, normalizePage]);
+
+  function changePage(nextPage: number) {
+    if (nextPage === page) return;
+    setPage(nextPage);
+    resultsStart.current?.focus({ preventScroll: true });
+    resultsStart.current?.scrollIntoView({ block: "start" });
+  }
+
+  return (
+    <>
+      <SurveyFilterBar
+        filters={filters}
+        setFilter={setFilter}
+        clearFilters={clearFilters}
+        isDefault={isDefault}
+      />
+
+      {isLoading ? (
+        <SurveyListLoading />
+      ) : error ? (
+        <p className="text-destructive text-base">{error}</p>
+      ) : surveys.length === 0 ? (
+        <p className="text-muted-foreground text-base">まだ募集はありません</p>
+      ) : total === 0 ? (
+        <p className="text-muted-foreground text-base">
+          条件に一致する募集はありません
+        </p>
+      ) : (
+        <>
+          <p
+            ref={resultsStart}
+            tabIndex={-1}
+            role="status"
+            className="text-muted-foreground mb-3 scroll-mt-4 text-sm"
+          >
+            全{total}件中 {start + 1}〜{end}件
+          </p>
+          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredSurveys.slice(start, end).map((survey) => (
+              <li key={survey.id}>
+                <SurveyCard survey={survey} />
+              </li>
+            ))}
+          </ul>
+          {lastPage > 1 && (
+            <SurveyPagination
+              page={page}
+              lastPage={lastPage}
+              onPageChange={changePage}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+export default function Home() {
   return (
     <div className="text-foreground min-h-screen bg-white">
       <Header />
 
       <main className="px-4 py-6 sm:px-8 lg:px-30">
-        <SurveyFilterBar
-          filters={filters}
-          setFilter={setFilter}
-          clearFilters={clearFilters}
-          isDefault={isDefault}
-        />
-
-        {isLoading ? (
-          <p className="text-muted-foreground text-base">読み込み中...</p>
-        ) : error ? (
-          <p className="text-destructive text-base">{error}</p>
-        ) : surveys.length === 0 ? (
-          <p className="text-muted-foreground text-base">
-            まだ募集はありません
-          </p>
-        ) : filteredSurveys.length === 0 ? (
-          <p className="text-muted-foreground text-base">
-            条件に一致する募集はありません
-          </p>
-        ) : (
-          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredSurveys.map(({ survey, hasEnded }) => (
-              <li key={survey.id}>
-                <SurveyCard survey={survey} hasEnded={hasEnded} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <Suspense fallback={<SurveyListLoading />}>
+          <SurveyResults />
+        </Suspense>
       </main>
     </div>
   );
