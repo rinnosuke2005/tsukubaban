@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { fetchSessionUser, signOut, type SessionUser } from "@/lib/api/auth";
-import { fetchMySurveys } from "@/lib/api/surveys";
+import {
+  deleteMySurvey,
+  fetchMySurveys,
+  setMySurveyStopped,
+} from "@/lib/api/surveys";
 import type { MySurvey } from "@/lib/types/survey";
 
 type UseMySurveysResult = {
@@ -11,7 +15,11 @@ type UseMySurveysResult = {
   surveys: MySurvey[];
   isLoading: boolean;
   error: string | null;
+  // 停止・再開・削除の実行中は true。二重に実行しないよう、操作を無効にするのに使う
+  isMutating: boolean;
   logout: () => Promise<void>;
+  setStopped: (id: string, stopped: boolean) => Promise<void>;
+  remove: (id: string) => Promise<boolean>;
 };
 
 export function useMySurveys(): UseMySurveysResult {
@@ -19,6 +27,7 @@ export function useMySurveys(): UseMySurveysResult {
   const [surveys, setSurveys] = useState<MySurvey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isMutating, setIsMutating] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -61,5 +70,50 @@ export function useMySurveys(): UseMySurveysResult {
     }
   }
 
-  return { user, surveys, isLoading, error, logout };
+  // 停止・再開のあとの状態（再開しても実施日が過ぎていれば「終了」）は DB が決めるため、取り直す
+  async function setStopped(id: string, stopped: boolean) {
+    setError(null);
+    setIsMutating(true);
+    try {
+      await setMySurveyStopped(id, stopped);
+      setSurveys(await fetchMySurveys());
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : stopped
+            ? "募集の停止に失敗しました"
+            : "募集の再開に失敗しました",
+      );
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  // 削除できたかを返す。失敗したときは確認ダイアログを開いたままにするのに使う
+  async function remove(id: string): Promise<boolean> {
+    setError(null);
+    setIsMutating(true);
+    try {
+      await deleteMySurvey(id);
+      setSurveys((prev) => prev.filter((survey) => survey.id !== id));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "募集の削除に失敗しました");
+      return false;
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  return {
+    user,
+    surveys,
+    isLoading,
+    error,
+    isMutating,
+    logout,
+    setStopped,
+    remove,
+  };
 }
