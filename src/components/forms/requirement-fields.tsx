@@ -212,9 +212,6 @@ export function RequirementFields({
       >
         ＋ {label}を追加
       </Button>
-      <FieldDescription>
-        条件を入力してEnterキーを押すと、次の入力欄を追加できます
-      </FieldDescription>
     </Field>
   );
 }
