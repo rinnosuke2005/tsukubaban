@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { fetchSurvey } from "@/lib/api/surveys";
-import type { Survey } from "@/lib/types/survey";
+import type { PublicSurvey } from "@/lib/types/survey";
 
 type UseSurveyResult = {
-  survey: Survey | null;
+  survey: PublicSurvey | null;
   isLoading: boolean;
   error: string | null;
 };
 
 export function useSurvey(id: string): UseSurveyResult {
-  const [survey, setSurvey] = useState<Survey | null>(null);
+  const [survey, setSurvey] = useState<PublicSurvey | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
