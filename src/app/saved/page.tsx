@@ -63,7 +63,7 @@ export default function SavedSurveysPage() {
             </Link>
           </div>
         ) : (
-          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {savedSurveyItems.map((survey) => (
               <li key={survey.id}>
                 <SurveyCard survey={survey} />
