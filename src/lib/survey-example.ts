@@ -30,7 +30,9 @@ export const SURVEY_EXAMPLE: Survey = {
     "寝る前にスマートフォンを1時間以上使うことが多い方",
   ],
   hasReward: true,
-  rewardDetail: "回答者全員にAmazonギフト券500円分",
+  // 金額は rewardAmount に入れ、内容には書かない（表示で「500円・…」と二重にならないように）
+  rewardDetail: "回答者全員にAmazonギフト券",
+  rewardAmount: 500,
   answerMethod: "online",
   availableDates: [
     "2027-01-13",
