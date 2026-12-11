@@ -45,6 +45,7 @@ function parseDraft(raw: string): Survey | null {
     !isStringArray(v.preferredRequirements) ||
     !(v.hasReward === null || typeof v.hasReward === "boolean") ||
     typeof v.rewardDetail !== "string" ||
+    !(v.rewardAmount === null || typeof v.rewardAmount === "number") ||
     !(v.answerMethod === null || isAnswerMethod(v.answerMethod)) ||
     !isStringArray(v.availableDates)
   ) {
@@ -62,6 +63,7 @@ function parseDraft(raw: string): Survey | null {
     preferredRequirements: v.preferredRequirements,
     hasReward: v.hasReward,
     rewardDetail: v.rewardDetail,
+    rewardAmount: v.rewardAmount,
     answerMethod: v.answerMethod,
     availableDates: v.availableDates,
   };

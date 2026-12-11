@@ -7,7 +7,7 @@ import { SurveyFilterBar } from "@/components/survey-filter-bar";
 import { useSurveyFilters } from "@/hooks/use-survey-filters";
 import { useSurveys } from "@/hooks/use-surveys";
 import { isRecruitmentEnded, today } from "@/lib/date";
-import { matchesFilters } from "@/lib/survey-filters";
+import { matchesFilters, sortSurveys } from "@/lib/survey-filters";
 
 export default function Home() {
   const { surveys, isLoading, error } = useSurveys();
@@ -17,8 +17,11 @@ export default function Home() {
 
   const filteredSurveys = useMemo(
     () =>
-      surveys
-        .filter((survey) => matchesFilters(survey, filters))
+      // 謝礼の並び替えのあと、安定ソートで終了済みを末尾へ移す
+      sortSurveys(
+        surveys.filter((survey) => matchesFilters(survey, filters)),
+        filters.sort,
+      )
         .map((survey) => ({
           survey,
           hasEnded: isRecruitmentEnded(survey.availableDates, currentDate),

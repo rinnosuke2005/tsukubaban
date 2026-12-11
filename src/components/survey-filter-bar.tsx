@@ -15,10 +15,9 @@ const ANSWER_METHOD_OPTIONS = [
   })),
 ] as Option<SurveyFilters["answerMethod"]>[];
 
-const REWARD_OPTIONS: Option<SurveyFilters["reward"]>[] = [
-  { value: "all", label: "すべて" },
-  { value: "yes", label: "あり" },
-  { value: "no", label: "なし" },
+const REWARD_SORT_OPTIONS: Option<SurveyFilters["sort"]>[] = [
+  { value: "none", label: "指定なし" },
+  { value: "reward_desc", label: "金額が高い順" },
 ];
 
 const controlClass = "border-input rounded-md border bg-white px-3 py-2";
@@ -82,9 +81,9 @@ export function SurveyFilterBar({
         />
         <FilterSelect
           label="謝礼"
-          value={filters.reward}
-          options={REWARD_OPTIONS}
-          onChange={(value) => setFilter("reward", value)}
+          value={filters.sort}
+          options={REWARD_SORT_OPTIONS}
+          onChange={(value) => setFilter("sort", value)}
         />
         <div className="flex flex-col gap-1 text-sm">
           <span id="filter-dates-label" className="font-medium">

@@ -15,6 +15,7 @@ type SurveySummaryRow = {
   requirements: string[];
   has_reward: boolean | null;
   reward_detail: string | null;
+  reward_amount: number | null;
   answer_method: AnswerMethod | null;
   available_dates: string[];
 };
@@ -41,6 +42,7 @@ function toSurveySummary(row: SurveySummaryRow): SurveySummary {
     requirements: row.requirements ?? [],
     hasReward: row.has_reward,
     rewardDetail: row.reward_detail ?? "",
+    rewardAmount: row.reward_amount,
     answerMethod: row.answer_method,
     availableDates: row.available_dates ?? [],
   };
@@ -106,6 +108,7 @@ export async function createSurvey(
     | "preferredRequirements"
     | "hasReward"
     | "rewardDetail"
+    | "rewardAmount"
     | "answerMethod"
     | "availableDates"
   >,
@@ -121,6 +124,7 @@ export async function createSurvey(
     p_preferred_requirements: survey.preferredRequirements,
     p_has_reward: survey.hasReward,
     p_reward_detail: survey.rewardDetail,
+    p_reward_amount: survey.rewardAmount,
     p_answer_method: survey.answerMethod,
     p_available_dates: survey.availableDates,
   });
